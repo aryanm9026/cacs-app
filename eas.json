@@ -1,0 +1,16 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
+    "production": {
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" },
+      "env": {
+        "EXPO_PUBLIC_INSTAGRAM_URL": "https://...",
+        "EXPO_PUBLIC_YOUTUBE_URL": "https://...",
+        "EXPO_PUBLIC_LINKEDIN_URL": "https://...",
+        "EXPO_PUBLIC_WEBSITE_URL": "https://..."
+      }
+    }
+  }
+}
