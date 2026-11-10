@@ -56,7 +56,7 @@ export default function Gallery() {
 
   return (
     <View style={{ flex: 1 }}>
-      <PageHeader title="Gallery" subtitle="Preview images — real festival photos coming soon" />
+      <PageHeader title="Gallery" subtitle="More festival photos coming soon" />
       <FlatList
         data={rows}
         keyExtractor={(r) => String(r[0].idx)}
@@ -112,7 +112,7 @@ export default function Gallery() {
               />
               <Text style={styles.caption}>
                 {current.photo.alt}
-                {current.photo.preview ? " · Preview image" : ""}
+                {/* {current.photo.preview ? " · Preview image" : ""} */}
               </Text>
             </Pressable>
           )}

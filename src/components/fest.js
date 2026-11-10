@@ -64,11 +64,11 @@ export function FestImage({ photo, style, eager, showBadge = true }) {
         priority={eager ? "high" : "normal"}
         style={StyleSheet.absoluteFill}
       />
-      {photo.preview && showBadge && (
+      {/* {photo.preview && showBadge && (
         <View style={s.badge}>
           <Text style={s.badgeText}>Preview image</Text>
         </View>
-      )}
+      )} */}
     </View>
   );
 }
@@ -98,7 +98,7 @@ function IconLink({ href, label, children }) {
 export function TopBar({ overlay }) {
   const { top } = useSafeAreaInsets();
 
-  const enable = false;
+  const enable = false; // to enable profile/notifications, set to true and add a real auth flow
 
   return (
     <View

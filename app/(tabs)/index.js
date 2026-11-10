@@ -123,7 +123,7 @@ export default function Home() {
               <ArrowRight size={16} color={colors.foreground} />
             </AccentGradient>
           </Pressable>
-          <Text style={styles.preview}>PREVIEW IMAGERY</Text>
+          {/* <Text style={styles.preview}>PREVIEW IMAGERY</Text> */}
         </Rise>
       </View>
 

@@ -6,10 +6,11 @@
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
       "env": {
-        "EXPO_PUBLIC_INSTAGRAM_URL": "https://...",
-        "EXPO_PUBLIC_YOUTUBE_URL": "https://...",
-        "EXPO_PUBLIC_LINKEDIN_URL": "https://...",
-        "EXPO_PUBLIC_WEBSITE_URL": "https://..."
+        "EXPO_PUBLIC_INSTAGRAM_URL": "https://www.instagram.com/blitz.mnit/",
+        "EXPO_PUBLIC_YOUTUBE_URL": "https://www.youtube.com/channel/UC_x5XG1OV2nZdJUH8J437gQ",
+        "EXPO_PUBLIC_LINKEDIN_URL": "https://www.linkedin.com/company/blitzschlag",
+        "EXPO_PUBLIC_WEBSITE_URL": "https://blitzschlag.co.in/",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://aryanm9026.github.io/blitz-app-privacy/"
       }
     }
   }

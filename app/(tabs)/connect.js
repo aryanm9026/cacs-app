@@ -10,11 +10,11 @@ import { colors, fonts, radius } from "@/theme";
 
 // URLs come from .env (see .env.example). Empty = placeholder, as on web.
 const socials = [
-  { label: "Instagram", Icon: Instagram, url: process.env.EXPO_PUBLIC_INSTAGRAM_URL ?? "" },
-  { label: "YouTube", Icon: Youtube, url: process.env.EXPO_PUBLIC_YOUTUBE_URL ?? "" },
-  { label: "LinkedIn", Icon: Linkedin, url: process.env.EXPO_PUBLIC_LINKEDIN_URL ?? "" },
-  { label: "Official website", Icon: Globe, url: process.env.EXPO_PUBLIC_WEBSITE_URL ?? "" },
-  { label: "Privacy Policy", Icon: Lock, url: process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? "" },
+  { label: "Instagram", Icon: Instagram, url: "https://www.instagram.com/blitz.mnit/" },
+  { label: "YouTube", Icon: Youtube, url: "https://www.youtube.com/@blitzschlagmnit3592" },
+  // { label: "LinkedIn", Icon: Linkedin, url: process.env.EXPO_PUBLIC_LINKEDIN_URL ?? "" },
+  { label: "Official website", Icon: Globe, url: "https://blitzschlag.co.in/" },
+  { label: "Privacy Policy", Icon: Lock, url: "https://aryanm9026.github.io/blitz-app-privacy/" },
 ];
 
 const faqs = [

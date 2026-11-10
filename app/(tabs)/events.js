@@ -51,7 +51,7 @@ export default function Events() {
 
   return (
     <View style={{ flex: 1 }}>
-      <PageHeader title="Events" subtitle="Highlights from past editions · previews" />
+      <PageHeader title="Events" subtitle="Highlights from past editions" />
       <FlatList
         data={list}
         keyExtractor={(e) => e.id}
