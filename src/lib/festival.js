@@ -82,10 +82,10 @@ export const events = [
 export const galleryFilters = ["All", "Concerts", "Dance", "Fashion", "Moments", "Day Events", "Night Events"];
 
 export const gallery = [
-  { photo: photos.hero, tags: ["Concerts", "Night Events"], featured: true },
+  { photo: photos.hero, tags: ["Concerts", "Night Events"] },
   { photo: photos.dance, tags: ["Dance", "Night Events"] },
   { photo: photos.fashion, tags: ["Fashion", "Night Events"] },
-  { photo: photos.day, tags: ["Moments", "Day Events"], featured: true },
+  { photo: photos.day, tags: ["Moments", "Day Events"] },
   { photo: photos.band, tags: ["Concerts", "Night Events"] },
   { photo: photos.drama, tags: ["Moments", "Day Events"] },
 ];

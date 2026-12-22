@@ -7,29 +7,38 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/images/icon-1024.png",
-    "backgroundColor": "#0b080e",
+    "backgroundColor": "#000000",
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
     "android": {
       "package": "com.blitzschlag.mnit",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
-        "backgroundColor": "#0b080e"
+        "backgroundColor": "#000000"
       }
     },
     "plugins": [
       "expo-router",
+      "./plugins/withWindowsCmake",
+      ["expo-location", {
+        "locationWhenInUsePermission": "Show your position on the MNIT campus map when you request directions.",
+        "locationAlwaysAndWhenInUsePermission": false,
+        "locationAlwaysPermission": false
+      }],
+      ["expo-sensors", { "motionPermission": "Add a subtle tilt effect to featured festival artwork." }],
       [
-        "expo-splash-screen",
+        "expo-calendar",
         {
-          "image": "./assets/images/icon-1024.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#0b080e"
+          "writeOnlyAccess": true,
+          "calendarPermission": "Allow Blitzschlag to add the events you choose to your calendar.",
+          "writeOnlyCalendarPermission": "Allow Blitzschlag to add the events you choose to your calendar.",
+          "remindersPermission": false
         }
       ],
+      "expo-notifications",
       [
         "expo-build-properties",
         {
@@ -37,7 +46,11 @@
             "targetSdkVersion": 36
           }
         }
-      ]
+      ],
+      "expo-image",
+      "expo-sharing",
+      "expo-web-browser",
+      "expo-font"
     ],
     "extra": {
       "router": {

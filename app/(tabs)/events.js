@@ -1,94 +1,46 @@
-import { useState } from "react";
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Search } from "lucide-react-native";
+import { useCallback, useMemo, useState } from "react";
+import { Text, View } from "react-native";
+import { FlashList } from "@shopify/flash-list";
+import { Page } from "@/components/TopBar";
+import { Chips, Empty } from "@/components/UI";
+import { SearchBar } from "@/components/SearchBar";
+import { EventRow } from "@/components/EventCard";
+import { useFestival } from "@/services/queries";
+import { useFestivalSearch } from "@/services/search";
+import { filters, filterEvents } from "@/services/planner";
+import { spacing } from "@/theme/tokens";
+import { styles as s } from "@/theme/styles";
+import { keyboard, useBottom, useNow } from "@/lib/ui";
 
-import { Chip, EventCard, PageHeader } from "@/components/fest";
-import { categories, events } from "@/lib/festival";
-import { colors, fonts, radius } from "@/theme";
+const render = ({ item }) => <EventRow slug={item.slug} title={item.name} items={item.items}
+  landscape={item.slug !== "flagship" && item.slug !== "pro-nights"} />;
+const key = (item) => item.slug;
+const gap = () => <View style={s.sectionGap} />;
+const empty = <Empty>No events match. Try a different day or filter.</Empty>;
 
 export default function Events() {
-  const { category = "" } = useLocalSearchParams();
-  const router = useRouter();
-  const { bottom } = useSafeAreaInsets();
-  const [q, setQ] = useState("");
-  const list = events.filter(
-    (e) => (!category || e.category === category) && (e.name + e.tagline).toLowerCase().includes(q.toLowerCase()),
-  );
-
-  const header = (
-    <View style={{ marginBottom: 24 }}>
-      <View style={styles.search}>
-        <Search size={16} color={colors.mutedForeground} />
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search events"
-          placeholderTextColor={colors.mutedForeground}
-          accessibilityLabel="Search events"
-          style={styles.input}
-        />
+  const { data } = useFestival();
+  const search = useFestivalSearch(data);
+  const [query, setQuery] = useState("");
+  const [selected, set] = useState([]);
+  const now = useNow(30_000, selected.includes("Live Now"));
+  const bottom = useBottom();
+  const toggle = useCallback((key) => set((prev) => prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key]), []);
+  const sections = useMemo(() => {
+    const rows = filterEvents(search.events(query), selected, now);
+    return data.categories.map((cat) => ({ ...cat, items: rows.filter((item) => item.category === cat.slug) }))
+      .filter((cat) => cat.items.length);
+  }, [data, search, query, selected, now]);
+  return <Page>
+    <View style={s.stack}>
+      <View style={[s.stack, s.inset]}>
+        <Text style={s.display}>Events</Text>
+        <SearchBar placeholder="Search events, clubs, venues" value={query} onChangeText={setQuery} />
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={{ marginTop: 16, marginHorizontal: -20 }}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-      >
-        {["", ...categories].map((c) => (
-          <Chip
-            key={c || "all"}
-            label={c || "All"}
-            active={category === c}
-            onPress={() => router.setParams({ category: c })}
-          />
-        ))}
-      </ScrollView>
+      <Chips options={filters} value={selected} onChange={toggle} />
+      <View style={s.hairline} />
     </View>
-  );
-
-  return (
-    <View style={{ flex: 1 }}>
-      <PageHeader title="Events" subtitle="Highlights from past editions" />
-      <FlatList
-        data={list}
-        keyExtractor={(e) => e.id}
-        renderItem={({ item }) => <EventCard event={item} wide />}
-        ItemSeparatorComponent={() => <View style={{ height: 20 }} />}
-        ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={styles.empty}>No events match your search.</Text>}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 150 + bottom }}
-      />
-    </View>
-  );
+    <FlashList data={sections} renderItem={render} keyExtractor={key} ItemSeparatorComponent={gap}
+      ListEmptyComponent={empty} contentContainerStyle={{ paddingBottom: bottom, paddingTop: spacing.lg }} {...keyboard} />
+  </Page>;
 }
-
-const styles = StyleSheet.create({
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: radius.r2xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-  },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.foreground, paddingVertical: 8 },
-  empty: {
-    borderRadius: radius.r2xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    padding: 32,
-    textAlign: "center",
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    color: colors.mutedForeground,
-    overflow: "hidden",
-  },
-});

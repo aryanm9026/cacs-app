@@ -1,22 +1,16 @@
 import { Tabs } from "expo-router";
-import { TabBar } from "@/components/TabBar";
-import { colors } from "@/theme";
+import { TabBar, TabTargets } from "@/components/TabBar";
 
-// "events" is a tab route (keeps its filter state) but is not shown in the bar,
-// matching the web BottomNav (Gallery, Past Events, Home, CACS, Connect).
+export const unstable_settings = { anchor: "index" };
+
 export default function TabsLayout() {
-  return (
-    <Tabs
-      backBehavior="history"
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
-    >
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="events" />
-      <Tabs.Screen name="gallery" />
-      <Tabs.Screen name="past-events" />
-      <Tabs.Screen name="cacs" />
-      <Tabs.Screen name="connect" />
+  return <TabTargets>
+    <Tabs backBehavior="history" activityEnabled tabBar={TabBar} screenOptions={{ headerShown: false, animation: "none" }}>
+      <Tabs.Screen name="championship" options={{ title: "Championship" }} />
+      <Tabs.Screen name="events" options={{ title: "Events" }} />
+      <Tabs.Screen name="index" options={{ title: "Home" }} />
+      <Tabs.Screen name="map" options={{ title: "Map" }} />
+      <Tabs.Screen name="schedule" options={{ title: "Schedule" }} />
     </Tabs>
-  );
+  </TabTargets>;
 }

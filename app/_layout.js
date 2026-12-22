@@ -1,77 +1,52 @@
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Stack, useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import * as SplashScreen from "expo-splash-screen";
+import { StatusBar, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { DarkTheme, Stack, ThemeProvider, useRouter } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { eventLink } from "@/lib/ui";
 import { useFonts } from "expo-font";
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-} from "@expo-google-fonts/plus-jakarta-sans";
+import { queryClient } from "@/services/queries";
+import { colors as c } from "@/theme/tokens";
+import { styles as s } from "@/theme/styles";
+import { Button } from "@/components/UI";
 
-import { colors, fonts } from "@/theme";
+export const unstable_settings = { anchor: "(tabs)" };
+const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: c.bgBase, card: c.surface, primary: c.accentPrimary } };
 
-SplashScreen.preventAutoHideAsync();
-
-export function ErrorBoundary({ error, retry }) {
-  const router = useRouter();
-  console.error(error);
-  return (
-    <View style={styles.root}>
-      <Text style={styles.title}>This page didn't load</Text>
-      <Text style={styles.text}>Something went wrong on our end. You can try again or head back home.</Text>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 24 }}>
-        <Pressable style={[styles.btn, { backgroundColor: colors.primary }]} onPress={retry}>
-          <Text style={[styles.btnText, { color: colors.primaryForeground }]}>Try again</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.btn, { borderWidth: 1, borderColor: colors.input }]}
-          onPress={() => router.replace("/")}
-        >
-          <Text style={[styles.btnText, { color: colors.foreground }]}>Go home</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
+export function ErrorBoundary({ retry }) {
+  return <View style={[s.screen, s.center, s.content]}><Text style={s.body}>This page didn’t load.</Text><Button onPress={retry} label="Try again" /></View>;
 }
 
 export default function RootLayout() {
+  const router = useRouter();
   const [loaded, error] = useFonts({
-    JustFontime: require("../assets/fonts/JustFontime.otf"),
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
+    SpaceBold: require("@expo-google-fonts/space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf"),
+    DMMedium: require("@expo-google-fonts/dm-sans/500Medium/DMSans_500Medium.ttf"),
+    DMBold: require("@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf"),
   });
-
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
-
-  if (!loaded && !error) return null;
-
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
-    </View>
-  );
+    if (!loaded && !error) return;
+    function openReminder(response) {
+      const eventId = response?.notification.request.content.data?.eventId;
+      if (typeof eventId !== "string" || !/^[a-z0-9-]+$/.test(eventId)) return;
+      Notifications.clearLastNotificationResponse();
+      router.push(eventLink(eventId));
+    }
+    const subscription = Notifications.addNotificationResponseReceivedListener(openReminder);
+    openReminder(Notifications.getLastNotificationResponse());
+    return () => subscription.remove();
+  }, [loaded, error, router]);
+  return <GestureHandlerRootView style={s.screen}>
+    <StatusBar barStyle="light-content" />
+    <ThemeProvider value={theme}>
+      <QueryClientProvider client={queryClient}>
+        {(loaded || error) && <Stack screenOptions={{ headerShown: false, contentStyle: s.screen }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="pass" options={{ presentation: "fullScreenModal" }} />
+          <Stack.Screen name="profile" options={{ presentation: "modal" }} />
+        </Stack>}
+      </QueryClientProvider>
+    </ThemeProvider>
+  </GestureHandlerRootView>;
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    backgroundColor: colors.background,
-  },
-  title: { fontFamily: fonts.bold, fontSize: 20, color: colors.foreground },
-  text: { fontFamily: fonts.regular, fontSize: 14, marginTop: 8, textAlign: "center", color: colors.mutedForeground },
-  btn: { borderRadius: 6, paddingHorizontal: 16, paddingVertical: 8 },
-  btnText: { fontFamily: fonts.medium, fontSize: 14 },
-});

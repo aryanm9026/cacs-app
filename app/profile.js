@@ -1,19 +1,27 @@
-import { ScrollView, View } from "react-native";
-import { User } from "lucide-react-native";
-import { ComingSoon, PageHeader } from "@/components/fest";
-import { colors } from "@/theme";
+import { Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Screen } from "@/components/Screen";
+import { PassVault } from "@/components/PassVault";
+import { Vibes } from "@/components/Vibes";
+import { Button } from "@/components/UI";
+import { useAppStore } from "@/store/useAppStore";
+import { styles as s } from "@/theme/styles";
 
 export default function Profile() {
-  return (
-    <View style={{ flex: 1 }}>
-      <PageHeader title="Profile" back />
-      <ScrollView>
-        <ComingSoon
-          icon={<User size={28} color={colors.foreground} />}
-          title="Your festival pass"
-          text="Sign-in, saved events and your festival schedule will live here as soon as the fest starts."
-        />
-      </ScrollView>
+  const router = useRouter();
+  const demo = useAppStore((state) => state.pass?.type === "demo");
+  const count = useAppStore((state) => new Set([...state.bookmarkedIds, ...state.registeredIds]).size);
+  return <Screen title="Your festival">
+    <Text style={s.kicker}>Guest   /   MNIT Jaipur</Text>
+    <Button primary label={"My schedule · " + count} onPress={() => router.push({ pathname: "/schedule", params: { mine: "yes", request: Date.now() } })} />
+    <PassVault />
+    {demo && <Button label="Remove demo pass" onPress={() => useAppStore.getState().setPass(null)} />}
+    <Vibes />
+    <View style={s.stack}>
+      <Button label="Gallery" onPress={() => router.push({ pathname: "/gallery" })} />
+      <Button label="Past events" onPress={() => router.push({ pathname: "/past-events" })} />
+      <Button label="CACS" onPress={() => router.push({ pathname: "/cacs" })} />
+      <Button label="Connect & helpdesk" onPress={() => router.push({ pathname: "/connect" })} />
     </View>
-  );
+  </Screen>;
 }
