@@ -12,10 +12,12 @@ const scheduleNotificationAsync = mock.fn(async () => "local-alert");
 const getPermissionsAsync = mock.fn(async () => ({ granted: true }));
 const channel = mock.fn(async () => {});
 const disk = new Map();
+mock.module("expo", { namedExports: { isRunningInExpoGo: () => false } });
 
 mock.module("react-native", {
   namedExports: {
     Platform: platform,
+    TurboModuleRegistry: { get: () => ({}) },
     PermissionsAndroid: {
       PERMISSIONS: { READ_CALENDAR: "read", WRITE_CALENDAR: "write" },
       RESULTS: { GRANTED: "granted" },

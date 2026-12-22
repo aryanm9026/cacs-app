@@ -1,4 +1,4 @@
-import { Tabs } from "expo-router";
+import { Tabs } from "expo-router/js-tabs";
 import { TabBar, TabTargets } from "@/components/TabBar";
 
 export const unstable_settings = { anchor: "index" };

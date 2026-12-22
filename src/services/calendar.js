@@ -1,6 +1,5 @@
 import { PermissionsAndroid, Platform } from "react-native";
-import * as Calendar from "expo-calendar";
-import * as Notifications from "expo-notifications";
+import { getCalendar, getNotifications } from "../lib/runtime.cjs";
 import { timeZone } from "../data/schedule.js";
 import { useAppStore } from "../store/useAppStore.js";
 
@@ -8,6 +7,7 @@ const channelId = "festival-reminders";
 const pending = new Map();
 
 async function writableCalendar() {
+  const Calendar = getCalendar();
   if (Platform.OS === "ios") {
     const permission = await Calendar.requestCalendarPermissions(true);
     if (!permission.granted) throw new Error("Calendar access denied.");
@@ -33,6 +33,8 @@ async function scheduleReminder(event) {
   const date = new Date(event.startAt - 30 * 60_000);
   if (date.getTime() <= Date.now()) return { reminder: "too-late" };
 
+  const Notifications = getNotifications();
+  if (!Notifications) return { reminder: "failed" };
   const trigger = { type: Notifications.SchedulableTriggerInputTypes.DATE, date };
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(channelId, {

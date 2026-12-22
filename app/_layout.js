@@ -3,7 +3,8 @@ import { StatusBar, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, Stack, ThemeProvider, useRouter } from "expo-router";
-import * as Notifications from "expo-notifications";
+import { getNotifications } from "@/lib/runtime.cjs";
+import { storage } from "@/lib/storage";
 import { eventLink } from "@/lib/ui";
 import { useFonts } from "expo-font";
 import { queryClient } from "@/services/queries";
@@ -26,9 +27,11 @@ export default function RootLayout() {
     DMBold: require("@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf"),
   });
   useEffect(() => {
-    if (!loaded && !error) return;
+    if (!storage || (!loaded && !error)) return;
+    const Notifications = getNotifications();
+    if (!Notifications) return;
     function openReminder(response) {
-      const eventId = response?.notification.request.content.data?.eventId;
+      const eventId = response?.notification?.request?.content?.data?.eventId;
       if (typeof eventId !== "string" || !/^[a-z0-9-]+$/.test(eventId)) return;
       Notifications.clearLastNotificationResponse();
       router.push(eventLink(eventId));
@@ -37,6 +40,12 @@ export default function RootLayout() {
     openReminder(Notifications.getLastNotificationResponse());
     return () => subscription.remove();
   }, [loaded, error, router]);
+  if (!storage) {
+    return <View style={[s.screen, s.center, s.content]}>
+      <Text style={s.heading}>App update needed</Text>
+      <Text style={s.body}>This build could not open local storage. Install the latest Blitzschlag build over this one to keep your saved events.</Text>
+    </View>;
+  }
   return <GestureHandlerRootView style={s.screen}>
     <StatusBar barStyle="light-content" />
     <ThemeProvider value={theme}>

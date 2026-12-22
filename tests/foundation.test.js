@@ -6,6 +6,8 @@ import { events } from "../src/data/events.js";
 import { posters, heroes } from "../src/data/artwork.js";
 
 const disk = new Map();
+mock.module("expo", { namedExports: { isRunningInExpoGo: () => false } });
+mock.module("react-native", { namedExports: { TurboModuleRegistry: { get: () => ({}) } } });
 mock.module("react-native-mmkv", {
   namedExports: {
     createMMKV: () => ({
@@ -42,6 +44,22 @@ test("the offline catalog recovers from damaged cache and refreshes without netw
   damaged.schedule[0].venueId = "unknown";
   disk.set("festival.catalog", JSON.stringify(damaged));
   assert.deepEqual(readFestival(), snapshot);
+});
+
+test("a partial or malformed snapshot is repaired even with a current revision", async () => {
+  const expected = await refreshFestival();
+  for (const damage of [
+    (data) => data.schedule.pop(),
+    (data) => { data.events[0].tags = null; },
+    (data) => { data.announcements[0] = null; },
+    (data) => { data.schedule[0].startAt = "invalid"; },
+  ]) {
+    const data = JSON.parse(disk.get("festival.catalog"));
+    damage(data);
+    disk.set("festival.catalog", JSON.stringify(data));
+    assert.deepEqual(readFestival(), expected);
+    assert.notDeepEqual(JSON.parse(disk.get("festival.catalog")), data);
+  }
 });
 
 test("search handles typos and groups results across the festival", () => {

@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
 import { useNetworkState } from "expo-network";
-import { TrueSheet } from "@lodev09/react-native-true-sheet";
+import { Sheet } from "@/components/Sheet";
 import { FlashList } from "@shopify/flash-list";
 import { Crosshair, Layers, List, Map as MapIcon } from "lucide-react-native";
 import { styles as s } from "@/theme/styles";
@@ -128,7 +128,7 @@ export default function MapScreen() {
     </View> : <FlashList data={directory} renderItem={render} keyExtractor={keyId} ItemSeparatorComponent={gap}
       contentContainerStyle={{ paddingBottom: bottom, paddingHorizontal: p.lg }}
       ListHeaderComponent={<Text style={m.status}>{offline ? "Offline · Saved on this phone" : mode === "error" ? "Map unavailable · Showing saved venues" : "Landmarks and upcoming events"}</Text>} />}
-    <TrueSheet ref={sheet} detents={[0.55, 0.9]} scrollableRef={scroll} backgroundColor={c.surface} cornerRadius={radius.xl}>
+    <Sheet ref={sheet} detents={[0.55, 0.9]} scrollableRef={scroll} backgroundColor={c.surface} cornerRadius={radius.xl}>
       <ScrollView ref={scroll} contentContainerStyle={[s.content, s.feed]}>
         {pin ? <Place item={pin} slots={data.schedule} now={now} close={close} /> : <>
           <Text style={s.heading}>Map layers</Text>
@@ -136,7 +136,7 @@ export default function MapScreen() {
           <Text style={s.caption}>Filters apply to available MapsNIT markers. Some facilities may have no published pins.</Text>
         </>}
       </ScrollView>
-    </TrueSheet>
+    </Sheet>
   </Page>;
 }
 const m = StyleSheet.create({
