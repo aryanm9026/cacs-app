@@ -4,7 +4,6 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarCheck, CalendarPlus, Clock, MapPin, Navigation, Share2, Trophy, Users, CalendarDays } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Browser from "expo-web-browser";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Page } from "@/components/TopBar";
 import { NotFoundView } from "@/components/NotFound";
@@ -42,14 +41,21 @@ function Actions({ item, closed }) {
   const registered = useAppStore((state) => state.registeredIds.includes(item.id));
   const saved = useAppStore((state) => state.calendar[item.id]);
   const [pending, set] = useState(false);
-  const register = () => {
-    if (item.registrationUrl) {
-      Browser.openBrowserAsync(item.registrationUrl).catch(() => Alert.alert("Registration link unavailable"));
-      return;
+  const [registering, setRegistering] = useState(false);
+  const saveDemo = async () => {
+    setRegistering(true);
+    try {
+      await useAppStore.getState().registerForEvent(item.id);
+    } catch (error) {
+      Alert.alert("Could not save event", error.message);
+    } finally {
+      setRegistering(false);
     }
+  };
+  const register = () => {
     Alert.alert("Preview registration", "Save " + item.title + " to your schedule? This demo does not reserve a place or take payment.", [
       { text: "Cancel", style: "cancel" },
-      { text: "Save", onPress: () => useAppStore.getState().setRegistered(item.id) },
+      { text: "Save", onPress: saveDemo },
     ]);
   };
   const calendar = async () => {
@@ -71,7 +77,8 @@ function Actions({ item, closed }) {
   };
   return <View style={[s.dock, s.row, { paddingBottom: bottom + p.md }]}>
     <Button style={s.flex} compact icon={Navigation} label="Direction" onPress={() => router.push(mapLink(item.venueId, item.venueName))} />
-    <Button style={s.flex} primary label={registered ? "Registered" : closed ? "Closed" : "Register"} disabled={closed || registered} onPress={register} />
+    <Button style={s.flex} primary label={registered ? "Demo saved" : registering ? "Saving…" : closed ? "Closed" : "Try registration"}
+      disabled={closed || registered || registering} onPress={register} />
     <Button style={s.flex} compact icon={saved ? CalendarCheck : CalendarPlus} label={saved ? "Saved" : "Calendar"}
       accessibilityLabel={saved ? "Saved to calendar" : "Add to Calendar"} selected={!!saved} disabled={pending || closed && !saved} onPress={calendar} />
   </View>;

@@ -1,26 +1,23 @@
-import { announcements } from "../data/announcements.js";
-import { categories, events } from "../data/events.js";
-import { faqs } from "../data/faqs.js";
-import { schedule } from "../data/schedule.js";
-import { venues } from "../data/venues.js";
+import { festivalApi } from "./api.js";
 import { heroes, posters } from "../data/artwork.js";
 import { readJSON, storage, writeJSON } from "../lib/storage.js";
 
 const cacheKey = "festival.catalog";
-const bundled = { revision: 2, categories, events, schedule, venues, announcements, faqs };
+const bundled = festivalApi.initialCatalog;
 
 function byId(items) {
   return new Map(items.map((item) => [item.id, item]));
 }
 
 function prepare(data) {
+  if (!validCatalog(data)) throw new Error("Incomplete festival catalog.");
   const venuesById = byId(data.venues);
   const categoriesBySlug = new Map(data.categories.map((item) => [item.slug, item.name]));
   const eventsById = byId(data.events);
   const timeline = data.schedule.map((slot) => {
     const event = eventsById.get(slot.eventId);
-    const categoryName = categoriesBySlug.get(event.category);
-    const venueName = venuesById.get(slot.venueId).name;
+    const categoryName = categoriesBySlug.get(event?.category);
+    const venueName = venuesById.get(slot.venueId)?.name;
     if (!categoryName || !venueName || !(slot.startAt < slot.endAt)) {
       throw new Error("Invalid schedule slot " + slot.id);
     }
@@ -35,6 +32,7 @@ function prepare(data) {
 
 // Matching revisions alone do not rule out a truncated or malformed cache.
 function validCatalog(data) {
+  if (!data || !Number.isInteger(data.revision)) return false;
   for (const [key, rows] of Object.entries(bundled)) {
     if (!Array.isArray(rows)) continue;
     const cached = data[key];
@@ -44,7 +42,7 @@ function validCatalog(data) {
     if (!rows.every((item) => ids.has(item[field]))) return false;
   }
   return data.events.every((item) => Array.isArray(item.tags) && item.teamSize &&
-    Array.isArray(item.coordinators) && Array.isArray(item.rules)) &&
+    Array.isArray(item.coordinators) && typeof item.rules === "string") &&
     data.schedule.every((slot) => slot.eventId === slot.id &&
       Number.isFinite(slot.startAt) && Number.isFinite(slot.endAt));
 }
@@ -52,7 +50,7 @@ function validCatalog(data) {
 /** Read a complete offline snapshot synchronously. A new fixture revision replaces old mock data. */
 export function readFestival() {
   const cached = readJSON(cacheKey);
-  if (cached?.revision === bundled.revision && validCatalog(cached)) {
+  if (cached?.revision === bundled.revision) {
     try {
       return prepare(cached);
     } catch {
@@ -64,10 +62,11 @@ export function readFestival() {
   return snapshot;
 }
 
-/** Replace the bundled source here when the API is ready. Commit only a complete snapshot. */
+/** Check the entire response before replacing the last working snapshot. */
 export async function refreshFestival() {
-  const snapshot = prepare(bundled);
-  if (storage) writeJSON(cacheKey, bundled);
+  const catalog = await festivalApi.getCatalog();
+  const snapshot = prepare(catalog);
+  if (storage) writeJSON(cacheKey, catalog);
   return snapshot;
 }
 

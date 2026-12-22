@@ -39,12 +39,12 @@ test("Expo Go can load the catalog and inbox without native-only dependencies", 
 test("Expo Go restores SQLite bookmarks and removes a cleared pass", async () => {
   const state = useAppStore.getState();
   state.toggleBookmark("panache");
-  state.setPass({ qr: "test" });
+  await state.previewPass();
   const reloaded = await import("../src/store/useAppStore.js?go-restart");
   const restored = reloaded.useAppStore.getState();
   assert.deepEqual(restored.bookmarkedIds, ["panache"]);
-  assert.equal(restored.pass.qr, "test");
-  restored.setPass(null);
+  assert.match(restored.pass.qr, /NOT-VALID-FOR-ENTRY/);
+  restored.removeDemoPass();
   assert.equal(disk.has("pass"), false);
 });
 

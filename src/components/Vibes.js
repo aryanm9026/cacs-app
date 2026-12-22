@@ -1,6 +1,6 @@
 import { memo, useCallback, useState } from "react";
 import { Text, View } from "react-native";
-import { vibes } from "@/data/events";
+import { vibes } from "@/data/settings";
 import { useAppStore } from "@/store/useAppStore";
 import { styles as s } from "@/theme/styles";
 import { tick } from "@/lib/ui";

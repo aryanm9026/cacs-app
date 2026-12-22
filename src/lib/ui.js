@@ -4,7 +4,7 @@ import { useIsFocused, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { sizes, spacing } from "../theme/tokens.js";
-import { timeZone } from "../data/schedule.js";
+import { timeZone } from "../data/settings.js";
 
 export const keyId = (item) => item.id;
 export const tabPath = (name) => name === "index" ? "/" : "/" + name;

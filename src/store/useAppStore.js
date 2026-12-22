@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { vibes } from "../data/events.js";
+import { festivalApi } from "../services/api.js";
+import { vibes } from "../data/settings.js";
 import { readJSON, writeJSON } from "../lib/storage.js";
 
 function readIds(key) {
@@ -33,8 +34,13 @@ export const useAppStore = create((set, get) => {
     toggleBookmark(id) {
       setMembership("bookmarkedIds", id, !get().bookmarkedIds.includes(id));
     },
-    setRegistered(id, enabled = true) {
-      setMembership("registeredIds", id, enabled);
+    async registerForEvent(id) {
+      if (get().registeredIds.includes(id)) return;
+      const result = await festivalApi.registerForEvent(id);
+      if (result?.status !== "demo" || result.eventId !== id) {
+        throw new Error("Could not save this demo event.");
+      }
+      setMembership("registeredIds", id, true);
     },
     markAnnouncementRead(id) {
       setMembership("readAnnouncementIds", id, true);
@@ -45,8 +51,13 @@ export const useAppStore = create((set, get) => {
       update("vibes", unique);
       return true;
     },
-    setPass(pass) {
+    async previewPass() {
+      const pass = await festivalApi.getPass();
+      if (pass?.type !== "demo" || typeof pass.qr !== "string" || !pass.qr) throw new Error("Demo pass unavailable.");
       update("pass", pass);
+    },
+    removeDemoPass() {
+      if (get().pass?.type === "demo") update("pass", null);
     },
     setCalendarEntry(id, entry) {
       update("calendar", { ...get().calendar, [id]: entry });
