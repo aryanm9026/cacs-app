@@ -1,5 +1,3 @@
-export const vibes = ["Music", "Tech", "Dance", "Gaming", "Literary", "Chaos"];
-
 export const categories = [
   { slug: "flagship", name: "Flagship" },
   { slug: "pro-nights", name: "Pro-Nights" },
@@ -16,7 +14,6 @@ function event(id, title, category, club, tags, team, fee, prizePool, popularity
     teamSize: { min: team[0], max: team[1] },
     featured: category === "pro-nights",
     coordinators: [{ name: club + " desk", phone: null, whatsapp: null }],
-    registrationUrl: null,
   };
 }
 

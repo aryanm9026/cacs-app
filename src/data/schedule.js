@@ -1,4 +1,3 @@
-export const timeZone = "Asia/Kolkata";
 export const mockDates = ["2027-02-05", "2027-02-06", "2027-02-07"];
 
 /** One slot per event. Local Jaipur times become UTC milliseconds for comparisons and alarms. */

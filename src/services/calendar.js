@@ -1,6 +1,6 @@
 import { PermissionsAndroid, Platform } from "react-native";
 import { getCalendar, getNotifications } from "../lib/runtime.cjs";
-import { timeZone } from "../data/schedule.js";
+import { timeZone } from "../data/settings.js";
 import { useAppStore } from "../store/useAppStore.js";
 
 const channelId = "festival-reminders";

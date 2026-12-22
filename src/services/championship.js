@@ -1,7 +1,8 @@
-import { myTeamId, teams } from "../data/championship.js";
+import { festivalApi } from "./api.js";
 
-/** Resolves to the top ten plus the signed-in team's full row, including its gap to the next rank. */
+/** Resolves to the top ten plus the selected team's full row, including its gap to the next rank. */
 export async function getChampionship() {
+  const { teams, myTeamId } = await festivalApi.getStandings();
   const ranked = teams
     .map((team) => ({
       ...team,

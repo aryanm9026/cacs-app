@@ -22,9 +22,13 @@ export const PassVault = memo(function PassVault({ visible = true, onLayout }) {
   }, [active, visible, phase]);
   const sweep = useAnimatedStyle(() => ({ transform: [{ translateX: -200 + 900 * phase.value }, { rotate: "18deg" }] }));
   const open = useCallback(() => router.push({ pathname: "/pass" }), [router]);
-  const preview = useCallback(() => {
-    useAppStore.getState().setPass({ type: "demo", qr: "DEMO-BLITZSCHLAG-27-NOT-VALID-FOR-ENTRY" });
-    open();
+  const preview = useCallback(async () => {
+    try {
+      await useAppStore.getState().previewPass();
+      open();
+    } catch (error) {
+      Alert.alert("Could not open demo pass", error.message);
+    }
   }, [open]);
   const buy = useCallback(() => Alert.alert("Pass sales are not open", "Preview a sample pass offline. No payment will be taken and the code cannot be used for entry.", [
     { text: "Cancel", style: "cancel" }, { text: "Preview pass", onPress: preview },
@@ -37,7 +41,7 @@ export const PassVault = memo(function PassVault({ visible = true, onLayout }) {
       </Animated.View>
       <View style={s.between}><Text style={[s.kicker, s.gold]}>Blitzschlag ’27   /   MNIT Jaipur</Text><Ticket size={23} color={c.highlight} /></View>
       <View style={s.between}><Text style={s.heading}>{pass?.type === "demo" ? "Demo pass" : "Festival pass"}</Text>
-        <View style={s.row}><Text style={[s.label, s.gold]}>{pass ? "Open QR" : "Buy Pass"}</Text><ArrowUpRight size={16} color={c.highlight} /></View>
+        <View style={s.row}><Text style={[s.label, s.gold]}>{pass ? "Open QR" : "Preview pass"}</Text><ArrowUpRight size={16} color={c.highlight} /></View>
       </View>
     </Pressable>
   </View>;

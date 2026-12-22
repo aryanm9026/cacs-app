@@ -15,7 +15,7 @@ export default function Profile() {
     <Text style={s.kicker}>Guest   /   MNIT Jaipur</Text>
     <Button primary label={"My schedule · " + count} onPress={() => router.push({ pathname: "/schedule", params: { mine: "yes", request: Date.now() } })} />
     <PassVault />
-    {demo && <Button label="Remove demo pass" onPress={() => useAppStore.getState().setPass(null)} />}
+    {demo && <Button label="Remove demo pass" onPress={() => useAppStore.getState().removeDemoPass()} />}
     <Vibes />
     <View style={s.stack}>
       <Button label="Gallery" onPress={() => router.push({ pathname: "/gallery" })} />
