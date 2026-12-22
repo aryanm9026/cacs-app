@@ -1,9 +1,9 @@
-import { createMMKV } from "react-native-mmkv";
+import { openStorage } from "./runtime.cjs";
 
-export const storage = createMMKV({ id: "blitzschlag-27" });
+export const storage = openStorage();
 
 export function readJSON(key, fallback = null) {
-  const value = storage.getString(key);
+  const value = storage?.getString(key);
   if (value == null) return fallback;
   try {
     return JSON.parse(value);
@@ -14,6 +14,7 @@ export function readJSON(key, fallback = null) {
 }
 
 export function writeJSON(key, value) {
+  if (!storage) throw new Error("Local storage is unavailable.");
   if (value == null) storage.remove(key);
   else storage.set(key, JSON.stringify(value));
 }

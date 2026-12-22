@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { TrueSheet } from "@lodev09/react-native-true-sheet";
+import { Sheet } from "@/components/Sheet";
 import { useRouter } from "expo-router";
 import { useFestival } from "@/services/queries";
 import { useAppStore } from "@/store/useAppStore";
@@ -48,10 +48,10 @@ export function Inbox({ close }) {
 export function NotificationSheet({ ref }) {
   const scroll = useRef(null);
   const close = useCallback(() => ref.current?.dismiss(), [ref]);
-  return <TrueSheet ref={ref} detents={[0.62, 0.9]} cornerRadius={radius.xl} backgroundColor={c.surface} scrollableRef={scroll}>
+  return <Sheet ref={ref} detents={[0.62, 0.9]} cornerRadius={radius.xl} backgroundColor={c.surface} scrollableRef={scroll}>
     <ScrollView ref={scroll} contentContainerStyle={[s.content, s.feed]}>
       <Text style={s.heading}>Notifications</Text>
       <Inbox close={close} />
     </ScrollView>
-  </TrueSheet>;
+  </Sheet>;
 }

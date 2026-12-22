@@ -4,7 +4,7 @@ import { faqs } from "../data/faqs.js";
 import { schedule } from "../data/schedule.js";
 import { venues } from "../data/venues.js";
 import { heroes, posters } from "../data/artwork.js";
-import { readJSON, writeJSON } from "../lib/storage.js";
+import { readJSON, storage, writeJSON } from "../lib/storage.js";
 
 const cacheKey = "festival.catalog";
 const bundled = { revision: 2, categories, events, schedule, venues, announcements, faqs };
@@ -33,11 +33,26 @@ function prepare(data) {
   return { ...data, events: timeline, schedule: timeline };
 }
 
+// Matching revisions alone do not rule out a truncated or malformed cache.
+function validCatalog(data) {
+  for (const [key, rows] of Object.entries(bundled)) {
+    if (!Array.isArray(rows)) continue;
+    const cached = data[key];
+    if (!Array.isArray(cached) || cached.length !== rows.length) return false;
+    const field = key === "categories" ? "slug" : "id";
+    const ids = new Set(cached.map((item) => item?.[field]));
+    if (!rows.every((item) => ids.has(item[field]))) return false;
+  }
+  return data.events.every((item) => Array.isArray(item.tags) && item.teamSize &&
+    Array.isArray(item.coordinators) && Array.isArray(item.rules)) &&
+    data.schedule.every((slot) => slot.eventId === slot.id &&
+      Number.isFinite(slot.startAt) && Number.isFinite(slot.endAt));
+}
+
 /** Read a complete offline snapshot synchronously. A new fixture revision replaces old mock data. */
 export function readFestival() {
   const cached = readJSON(cacheKey);
-  if (cached?.revision === bundled.revision &&
-      Object.keys(bundled).every((key) => key === "revision" || Array.isArray(cached[key]) && cached[key].length)) {
+  if (cached?.revision === bundled.revision && validCatalog(cached)) {
     try {
       return prepare(cached);
     } catch {
@@ -45,14 +60,14 @@ export function readFestival() {
     }
   }
   const snapshot = prepare(bundled);
-  writeJSON(cacheKey, bundled);
+  if (storage) writeJSON(cacheKey, bundled);
   return snapshot;
 }
 
 /** Replace the bundled source here when the API is ready. Commit only a complete snapshot. */
 export async function refreshFestival() {
   const snapshot = prepare(bundled);
-  writeJSON(cacheKey, bundled);
+  if (storage) writeJSON(cacheKey, bundled);
   return snapshot;
 }
 
