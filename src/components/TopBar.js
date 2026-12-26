@@ -22,7 +22,7 @@ export function TopBar({ back, scrollY, target }) {
   const { data } = useFestival();
   const unread = useAppStore((state) => data.announcements.some((a) =>
     !state.readAnnouncementIds.includes(a.id) &&
-    (a.type !== "saved-events" || state.bookmarkedIds.includes(a.eventId) || state.registeredIds.includes(a.eventId))));
+    (a.type !== "saved-events" || state.bookmarkedIds.includes(a.eventId))));
   const pass = useAppStore((state) => state.pass);
   const ring = ["vip", "volunteer"].includes(pass?.type) ? c.highlight : pass ? c.accentSecondary : c.textSecondary;
   const fade = useAnimatedStyle(() => ({ opacity: scrollY ? Math.min(1, Math.max(0, scrollY.value / 130)) : 1 }));

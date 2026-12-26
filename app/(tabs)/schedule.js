@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { Clock3 } from "lucide-react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { Page } from "@/components/TopBar";
 import { Button, Chips, Empty } from "@/components/UI";
 import { SearchBar } from "@/components/SearchBar";
@@ -27,7 +27,7 @@ const Slot = memo(function Slot({ item, matches, fraction, overlaps }) {
   const router = useRouter();
   const open = useCallback(() => router.push(eventLink(item.eventId)), [router, item]);
   const clash = useAppStore((state) => {
-    const saved = (row) => state.bookmarkedIds.includes(row.eventId) || state.registeredIds.includes(row.eventId);
+    const saved = (row) => state.bookmarkedIds.includes(row.eventId);
     return saved(item) ? overlaps.find(saved)?.title : null;
   });
   const rail = useMemo(() => ({ borderLeftColor: tierColors[item.category] }), [item.category]);
@@ -67,10 +67,10 @@ export default function Schedule() {
   const bottom = useBottom();
   const search = useFestivalSearch(data);
   const bookmarked = useAppStore((state) => mine ? state.bookmarkedIds : null);
-  const registered = useAppStore((state) => mine ? state.registeredIds : null);
+  const [dayWidth, setDayWidth] = useState(0);
   const options = useMemo(() => ["All", ...data.venues.map((item) => item.name)], [data]);
-  const eligible = useMemo(() => data.schedule.filter((slot) => (!mine || bookmarked.includes(slot.eventId) || registered.includes(slot.eventId)) &&
-    (venue === "All" || slot.venueName === venue)), [data, bookmarked, registered, mine, venue]);
+  const eligible = useMemo(() => data.schedule.filter((slot) => (!mine || bookmarked.includes(slot.eventId)) &&
+    (venue === "All" || slot.venueName === venue)), [data, bookmarked, mine, venue]);
   const rows = useMemo(() => eligible.filter((item) => item.day === day), [eligible, day]);
   const matches = useMemo(() => {
     if (!query.trim()) return [];
@@ -78,11 +78,13 @@ export default function Schedule() {
   }, [search, query, eligible]);
   const overlaps = useMemo(() => new Map(data.schedule.map((item) => [item.id, data.schedule.filter((other) =>
     item.id !== other.id && other.startAt < item.endAt && item.startAt < other.endAt)])), [data]);
-  const marker = timelinePosition(rows, now);
+  const marker = data.confirmed && timelinePosition(rows, now);
   const today = currentDay(data.schedule, now);
   const todayRows = eligible.filter((row) => row.day === today);
-  const livePosition = timelinePosition(todayRows, now);
-  const underline = useAnimatedStyle(() => ({ left: withTiming((day - 1) * 100 / 3 + "%", { duration: 190 }) }), [day]);
+  const livePosition = data.confirmed && timelinePosition(todayRows, now);
+  const underline = useAnimatedStyle(() => ({
+    transform: [{ translateX: withTiming((day - 1) * dayWidth, { duration: 220, easing: Easing.out(Easing.cubic) }) }],
+  }));
   useEffect(() => {
     if (params.mine === "yes") setMine(true);
   }, [params.mine, params.request]);
@@ -106,13 +108,16 @@ export default function Schedule() {
     <View style={s.stack}>
       <View style={[s.inset, s.stack]}>
         <View style={s.between}>
-          <Text style={s.heading}>Schedule</Text>
+          <View style={s.flex}>
+            <Text style={s.heading}>Schedule</Text>
+            {!data.confirmed && <Text style={s.caption}>Times are tentative</Text>}
+          </View>
           <Button compact label="My Schedule" selected={mine} onPress={() => setMine(!mine)} />
         </View>
         <SearchBar value={query} onChangeText={setQuery} placeholder="Event, venue or category" onSubmitEditing={jumpFirst} />
         {!!query.trim() && (matches.length ? <Pressable onPress={jumpFirst}><Text style={s.link}>{matches.length} matches · Jump to {matches[0].title} on Day {matches[0].day} →</Text></Pressable>
           : <Text style={s.caption}>No matching slots</Text>)}
-        <View style={a.days}>
+        <View style={a.days} onLayout={(e) => setDayWidth(e.nativeEvent.layout.width / days.length)}>
           {days.map((n) => <Day key={n} number={n} selected={day === n} choose={setDay} />)}
           <Animated.View style={[a.underline, underline]} />
         </View>
@@ -121,7 +126,7 @@ export default function Schedule() {
       <View style={s.hairline} />
     </View>
     <FlashList ref={list} data={rows} keyExtractor={keyId} renderItem={render} {...keyboard}
-      ListEmptyComponent={<Empty>{mine ? "Bookmark or register for events to build your schedule." : "No events here on this day."}</Empty>}
+      ListEmptyComponent={<Empty>{mine ? "Bookmark events to add them to My Schedule." : "No events here on this day."}</Empty>}
       contentContainerStyle={{ paddingHorizontal: p.lg, paddingTop: p.xl, paddingBottom: bottom + p.hero }} />
     {livePosition && <Button style={[a.jump, { bottom }]} icon={Clock3} compact
       label="Jump to Now" selected onPress={jumpNow} />}
@@ -131,7 +136,7 @@ export default function Schedule() {
 const a = StyleSheet.create({
   days: { ...s.hairline, flexDirection: "row" },
   day: { ...s.center, paddingVertical: p.md, flex: 1 },
-  underline: { position: "absolute", bottom: 0, width: "33.333%", height: 2, backgroundColor: c.accentPrimary },
+  underline: { position: "absolute", left: 0, bottom: 0, width: "33.333%", height: 2, backgroundColor: c.accentPrimary },
   slot: { flexDirection: "row", paddingBottom: p.md },
   time: { width: 72, paddingTop: p.md },
   card: { ...s.card, flex: 1, borderLeftWidth: 3, padding: p.md, borderRadius: r.md },

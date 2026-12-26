@@ -9,7 +9,7 @@ import { keyboard } from "@/lib/ui";
 export function Screen({ title, children }) {
   const { bottom } = useSafeAreaInsets();
   return <Page back>
-    <ScrollView contentContainerStyle={[s.content, { paddingBottom: bottom + spacing.section }]} {...keyboard}>
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[s.content, { paddingBottom: bottom + spacing.section }]} {...keyboard}>
       <Text accessibilityRole="header" style={s.display}>{title}</Text>
       {children}
     </ScrollView>

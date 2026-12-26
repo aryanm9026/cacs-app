@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { festivalApi } from "../src/services/api.js";
+import { teams, myTeamId } from "../src/data/championship.js";
 import { getChampionship } from "../src/services/championship.js";
 import { createSearch } from "../src/services/search.js";
 import { events } from "../src/data/events.js";
@@ -93,7 +94,8 @@ test("clashes are symmetric, exclude unsaved slots and allow adjacent events", (
   assert.ok(!clashes.has(third.id));
 });
 
-test("standings reconcile category totals, trends and the user's rank outside the top ten", async () => {
+test("standings reconcile category totals, trends and the user's rank outside the top ten", async (t) => {
+  t.mock.method(festivalApi, "getStandings", async () => ({ teams, myTeamId }));
   const { topTen, myTeam } = await getChampionship();
   assert.equal(topTen.length, 10);
   for (const [index, team] of topTen.entries()) {
@@ -106,37 +108,34 @@ test("standings reconcile category totals, trends and the user's rank outside th
   assert.equal(myTeam.gapToNext, 35);
 });
 
-test("preferences survive a synchronous store restart, and cleared passes are removed", async (t) => {
-  t.mock.method(Date, "now", () => Date.parse("2027-02-01T00:00:00Z"));
+test("preferences survive restart and older schedule saves become removable bookmarks", async () => {
   const state = useAppStore.getState();
   state.toggleBookmark("panache");
-  await state.registerForEvent("beat-lab");
-  state.markAnnouncementRead("opening");
+  state.markAnnouncementRead("pass-info");
   assert.equal(state.setVibes(["Dance", "Dance", "Music"]), false);
   assert.equal(state.setVibes(["Tech", "Dance", "Music"]), true);
-  await state.previewPass();
-  const reloaded = await import("../src/store/useAppStore.js?restart");
-  const restored = reloaded.useAppStore.getState();
-  assert.deepEqual(restored.bookmarkedIds, ["panache"]);
-  assert.deepEqual(restored.registeredIds, ["beat-lab"]);
-  assert.deepEqual(restored.readAnnouncementIds, ["opening"]);
+  disk.set("registeredIds", JSON.stringify(["panache", "beat-lab", "beat-lab"]));
+  disk.set("pass", JSON.stringify({ type: "demo", qr: "DEMO-BLITZSCHLAG-27-NOT-VALID-FOR-ENTRY" }));
+  const restored = (await import("../src/store/useAppStore.js?restart")).useAppStore.getState();
+  assert.deepEqual(restored.bookmarkedIds, ["panache", "beat-lab"]);
+  assert.deepEqual(restored.readAnnouncementIds, ["pass-info"]);
   assert.deepEqual(restored.vibes, ["Tech", "Dance", "Music"]);
-  assert.equal(restored.pass.type, "demo");
-  assert.match(restored.pass.qr, /NOT-VALID-FOR-ENTRY/);
-  restored.removeDemoPass();
+  assert.equal(restored.pass, null);
   assert.equal(disk.has("pass"), false);
+  assert.equal(disk.has("registeredIds"), false);
+  restored.toggleBookmark("beat-lab");
+  const next = (await import("../src/store/useAppStore.js?again")).useAppStore.getState();
+  assert.deepEqual(next.bookmarkedIds, ["panache"]);
 });
 
-test("festival workflows use dummy data with network requests blocked", async (t) => {
+test("offline guide does not issue tickets, assign a team or report invented results", async (t) => {
   const network = t.mock.method(globalThis, "fetch", async () => assert.fail("unexpected network request"));
-  t.mock.method(Date, "now", () => Date.parse("2027-02-01T00:00:00Z"));
   const catalog = await refreshFestival();
-  const { topTen } = await getChampionship();
   assert.ok(catalog.venues.length && catalog.announcements.length && catalog.faqs.length);
-  assert.ok(topTen.length);
-  const eventId = catalog.events[0].id;
-  assert.deepEqual(await festivalApi.registerForEvent(eventId), { eventId, status: "demo" });
-  assert.match((await festivalApi.getPass()).qr, /NOT-VALID-FOR-ENTRY/);
+  assert.ok(catalog.events.every((event) => event.confirmed === false));
+  assert.ok(catalog.announcements.every((notice) => notice.type !== "urgent"));
+  assert.deepEqual(await getChampionship(), { topTen: [], myTeam: undefined });
+  assert.equal(useAppStore.getState().pass, null);
   assert.equal(network.mock.callCount(), 0);
 });
 
@@ -154,24 +153,20 @@ test("a valid offline snapshot survives restart and a rejected refresh", async (
   await refreshFestival();
 });
 
-test("failed and duplicate demo registrations keep the saved schedule consistent", async (t) => {
-  const store = (await import("../src/store/useAppStore.js?demo")).useAppStore;
-  const state = store.getState();
-  const previous = state.registeredIds;
-  await assert.rejects(state.registerForEvent("unknown-id"), /unavailable/);
-  t.mock.method(Date, "now", () => Date.parse("2027-02-10T00:00:00Z"));
-  await assert.rejects(state.registerForEvent("panache"), /ended/);
-  assert.deepEqual(store.getState().registeredIds, previous);
-  const register = t.mock.method(festivalApi, "registerForEvent", async (eventId) => ({ eventId, status: "demo" }));
-  await state.registerForEvent("panache");
-  await state.registerForEvent("panache");
-  assert.equal(register.mock.callCount(), 1);
-  assert.deepEqual(store.getState().registeredIds, [...previous, "panache"]);
+test("only explicitly confirmed catalogs enable live event information", async (t) => {
+  const received = structuredClone(festivalApi.initialCatalog);
+  const get = t.mock.method(festivalApi, "getCatalog", async () => received);
+  received.confirmed = "true";
+  await assert.rejects(refreshFestival(), /Incomplete festival catalog/);
+  received.confirmed = true;
+  assert.ok((await refreshFestival()).events.every((item) => item.confirmed));
+  get.mock.restore();
+  await refreshFestival();
 });
 
-test("a non-demo pass response is never stored by the preview", async (t) => {
-  t.mock.method(festivalApi, "getPass", async () => ({ type: "vip", qr: "sample" }));
-  const prior = disk.get("pass");
-  await assert.rejects(useAppStore.getState().previewPass(), /unavailable/);
-  assert.equal(disk.get("pass"), prior);
+test("an invalid QR cannot be restored via malformed pass data", async () => {
+  disk.set("pass", JSON.stringify({ qr: "DEMO-BLITZSCHLAG-27-NOT-VALID-FOR-ENTRY" }));
+  const state = (await import("../src/store/useAppStore.js?invalid")).useAppStore.getState();
+  assert.equal(state.pass, null);
+  disk.delete("pass");
 });

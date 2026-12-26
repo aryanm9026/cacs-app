@@ -23,6 +23,7 @@ function prepare(data) {
     }
     return {
       ...event, ...slot, categoryName, venueName,
+      confirmed: data.confirmed === true,
       poster: posters[event.id] ?? null,
       hero: heroes[event.id] ?? null,
     };
@@ -32,7 +33,7 @@ function prepare(data) {
 
 // Matching revisions alone do not rule out a truncated or malformed cache.
 function validCatalog(data) {
-  if (!data || !Number.isInteger(data.revision)) return false;
+  if (!data || !Number.isInteger(data.revision) || typeof data.confirmed !== "boolean") return false;
   for (const [key, rows] of Object.entries(bundled)) {
     if (!Array.isArray(rows)) continue;
     const cached = data[key];

@@ -26,7 +26,7 @@ const Session = memo(function Session({ item, close }) {
   }, [close, router, item]);
   return <Pressable accessibilityRole="button" style={s.tight} onPress={open}>
     <Text style={s.link}>{item.title}</Text>
-    <Text style={s.caption}>{date(item.startAt)}  ·  {time(item.startAt)}</Text>
+    <Text style={s.caption}>{item.confirmed ? date(item.startAt) + "  ·  " + time(item.startAt) : "Day " + item.day}</Text>
   </Pressable>;
 });
 const Place = memo(function Place({ item, slots, now, close, selected }) {

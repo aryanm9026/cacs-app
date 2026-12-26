@@ -5,7 +5,7 @@ import { Gyroscope } from "expo-sensors";
 import { useRouter } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import { ArrowUpRight } from "lucide-react-native";
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle, useReducedMotion, withTiming } from "react-native-reanimated";
 import { styles as s } from "@/theme/styles";
 import { colors as c, sizes, spacing as p, radius } from "@/theme/tokens";
 import { date, eventLink, keyId, time, useActive, useNow } from "@/lib/ui";
@@ -28,20 +28,29 @@ const Slide = memo(function Slide({ item, width, tilt, visible }) {
     <Animated.View style={[h.art, shift]}><Artwork item={item} hero /></Animated.View>
     <LinearGradient colors={[c.ink, c.transparent, c.bgBase]} locations={[0, 0.42, 1]} style={StyleSheet.absoluteFill} />
     <View style={s.tight}>
-      <Text style={[s.kicker, s.gold]}>Pro-night   /   {date(item.startAt)}   ·   {time(item.startAt)}</Text>
+      <Text style={[s.kicker, s.gold]}>Pro-night   /   {item.confirmed ? date(item.startAt) + "   ·   " + time(item.startAt) : "Day " + item.day}</Text>
       <View style={s.between}><Text numberOfLines={1} adjustsFontSizeToFit style={[s.hero, s.flex]}>{item.title}</Text><ArrowUpRight size={28} color={c.textPrimary} /></View>
-      <Countdown item={item} visible={visible} />
+      {item.confirmed ? <Countdown item={item} visible={visible} /> : <Text style={[s.label, s.jade]}>{item.venueName}</Text>}
     </View>
   </Pressable>;
+});
+
+const Indicator = memo(function Indicator({ selected }) {
+  const style = useAnimatedStyle(() => ({
+    width: withTiming(selected ? p.xl : p.sm, { duration: 190 }),
+    backgroundColor: withTiming(selected ? c.accentPrimary : c.textSecondary, { duration: 190 }),
+  }));
+  return <Animated.View style={[h.dot, style]} />;
 });
 
 export const Hero = memo(function Hero({ items, visible }) {
   const { width } = useWindowDimensions();
   const active = useActive();
+  const reduced = useReducedMotion();
   const [index, set] = useState(0);
   const tilt = useSharedValue(0);
   useEffect(() => {
-    if (!active || !visible || !(items[index]?.hero || items[index]?.poster)) return;
+    if (reduced || !active || !visible || !(items[index]?.hero || items[index]?.poster)) return;
     let subscription;
     let disposed = false;
     async function start() {
@@ -55,7 +64,7 @@ export const Hero = memo(function Hero({ items, visible }) {
     }
     start().catch(() => {});
     return () => { disposed = true; subscription?.remove(); tilt.value = 0; };
-  }, [active, visible, tilt, items, index]);
+  }, [active, visible, tilt, items, index, reduced]);
   const change = useCallback(({ viewableItems }) => {
     const first = viewableItems[0]?.index;
     if (first != null) set(first);
@@ -66,7 +75,7 @@ export const Hero = memo(function Hero({ items, visible }) {
     <FlashList key={width} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
       viewabilityConfig={viewability} onViewableItemsChanged={change} renderItem={render} data={items} keyExtractor={keyId} />
     <View style={h.progress} pointerEvents="none">
-      {items.map((item, i) => <View key={item.id} style={[h.dot, index === i && h.active]} />)}
+      {items.map((item, i) => <Indicator key={item.id} selected={index === i} />)}
     </View>
   </View>;
 });
@@ -75,6 +84,5 @@ const h = StyleSheet.create({
   slide: { height: sizes.hero, overflow: "hidden", justifyContent: "flex-end", padding: p.xl, paddingBottom: p.xs },
   art: { ...StyleSheet.absoluteFill, left: -p.md, right: -p.md },
   progress: { ...s.row, position: "absolute", bottom: p.lg, right: p.xl, gap: p.xs },
-  dot: { width: p.sm, height: p.xs, borderRadius: radius.pill, backgroundColor: c.textSecondary },
-  active: { backgroundColor: c.accentPrimary, width: p.xl },
+  dot: { height: p.xs, borderRadius: radius.pill },
 });

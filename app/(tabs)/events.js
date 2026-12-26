@@ -37,7 +37,7 @@ export default function Events() {
         <Text style={s.display}>Events</Text>
         <SearchBar placeholder="Search events, clubs, venues" value={query} onChangeText={setQuery} />
       </View>
-      <Chips options={filters} value={selected} onChange={toggle} />
+      <Chips options={data.confirmed ? filters : filters.filter((key) => key !== "Live Now" && key !== "Free")} value={selected} onChange={toggle} />
       <View style={s.hairline} />
     </View>
     <FlashList data={sections} renderItem={render} keyExtractor={key} ItemSeparatorComponent={gap}

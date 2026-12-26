@@ -5,6 +5,14 @@ const { TurboModuleRegistry } = require("react-native");
 
 const inGo = isRunningInExpoGo();
 
+exports.getGoogleSignIn = function getGoogleSignIn() {
+  if (inGo || !TurboModuleRegistry.get("NitroModules")) return null;
+  const { NitroModules } = require("react-native-nitro-modules");
+  // Earlier builds have Nitro for MMKV, but no Google sign-in binding.
+  if (!NitroModules.hasHybridObject("NitroGoogleSignin")) return null;
+  return require("react-native-nitro-google-signin");
+};
+
 exports.openStorage = function openStorage() {
   if (inGo) {
     const { Storage } = require("expo-sqlite/kv-store");
@@ -37,7 +45,7 @@ exports.getNotifications = function getNotifications() {
 
 exports.getCalendar = function getCalendar() {
   if (inGo) {
-    throw new Error("Open the Blitzschlag development build to add events and reminders. You can still bookmark this event in Expo Go.");
+    throw new Error("Install the Blitzschlag app to add calendar reminders. You can still save this event to My Schedule.");
   }
   return require("expo-calendar");
 };

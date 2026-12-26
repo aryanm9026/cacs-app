@@ -39,7 +39,7 @@ const Broadcast = memo(function Broadcast({ item }) {
 });
 
 const tiles = [
-  ["Sponsors", Handshake], ["Merch", Shirt], ["Food stalls", Utensils], ["Lost & found", Search], ["Emergency contacts", Siren],
+  ["Sponsors", Handshake], ["Merch", Shirt], ["Food stalls", Utensils], ["Lost & found", Search], ["Campus assistance", Siren],
 ];
 const Tile = memo(function Tile({ tile }) {
   const router = useRouter();
@@ -59,7 +59,7 @@ const Questions = memo(function Questions({ faqs }) {
     <View style={s.sectionGap} />
     <Text style={s.title}>Festival guide</Text>
     <View style={s.wrap}>{tiles.map((tile) => <Tile key={tile[0]} tile={tile} />)}</View>
-    <Text style={s.caption}>Maze of Mystique  ·  MNIT Jaipur  ·  Preview edition</Text>
+    <Text style={s.caption}>Maze of Mystique  ·  MNIT Jaipur</Text>
   </View>;
 });
 
@@ -87,7 +87,8 @@ export default function Home() {
   });
   const layout = useCallback((e) => { vaultTop.value = e.nativeEvent.layout.y; }, [vaultTop]);
   const featured = useMemo(() => data.events.filter((item) => item.featured), [data]);
-  const live = useMemo(() => liveAndUpcoming(data.events, now), [data, now]);
+  const urgent = useMemo(() => data.announcements.filter((item) => item.type === "urgent"), [data]);
+  const live = useMemo(() => data.confirmed ? liveAndUpcoming(data.events, now) : [], [data, now]);
   const popular = useMemo(() => sortEvents(data.events, "Popularity").slice(0, 6), [data]);
   const picks = useMemo(() => recommend(data.events, tags), [data, tags]);
   const more = useCallback(() => router.push({ pathname: "/events" }), [router]);
@@ -95,10 +96,10 @@ export default function Home() {
     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} keyboardDismissMode="on-drag"
       contentContainerStyle={[h.feed, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
       <Hero visible={heroVisible && !searching} items={featured} />
-      <ScrollView horizontal snapToInterval={width - 2 * p.xl + p.md} decelerationRate="fast" showsHorizontalScrollIndicator={false} contentContainerStyle={h.broadcasts}>
-        {data.announcements.filter((a) => a.type === "urgent").map((item) =>
+      {!!urgent.length && <ScrollView horizontal snapToInterval={width - 2 * p.xl + p.md} decelerationRate="fast" showsHorizontalScrollIndicator={false} contentContainerStyle={h.broadcasts}>
+        {urgent.map((item) =>
           <Broadcast item={item} key={item.id} />)}
-      </ScrollView>
+      </ScrollView>}
       {!!live.length && <Section title="Live right now"><ScrollView horizontal contentContainerStyle={h.broadcasts} showsHorizontalScrollIndicator={false}>
         {live.map((item) => <Live key={item.id} item={item} now={now} />)}
       </ScrollView></Section>}

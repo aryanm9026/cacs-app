@@ -65,6 +65,12 @@ test("iOS requests write-only access and duplicate taps schedule just one alarm"
   assert.deepEqual(JSON.parse(disk.get("calendar")).show, first);
 });
 
+test("tentative events remain marked in the calendar and reminder", async () => {
+  await addToCalendar({ ...event, id: "tentative", confirmed: false });
+  assert.match(calendar.createEvent.mock.calls.at(-1).arguments[0].title, /tentative/i);
+  assert.match(scheduleNotificationAsync.mock.calls.at(-1).arguments[0].content.title, /tentative/i);
+});
+
 test("Android checks read and write grants independently", async () => {
   platform.OS = "android";
   for (const key of ["read", "write"]) {

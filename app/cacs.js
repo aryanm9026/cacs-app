@@ -8,7 +8,7 @@ export default function Cacs() {
       <Heading>Creative Arts &amp; Cultural Society</Heading>
       <Text style={s.body}>
         The Creative Arts &amp; Cultural Society looks after cultural life at MNIT Jaipur and brings Blitzschlag to
-        life each year. Official committee details and members will appear here once provided.
+        life each year.
       </Text>
       <Heading>Cultural activities</Heading>
       <Text style={s.body}>Music, dance, fashion and dramatics</Text>

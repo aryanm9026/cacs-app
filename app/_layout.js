@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { StatusBar, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useReducedMotion } from "react-native-reanimated";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, Stack, ThemeProvider, useRouter } from "expo-router";
 import { getNotifications } from "@/lib/runtime.cjs";
@@ -21,6 +22,9 @@ export function ErrorBoundary({ retry }) {
 
 export default function RootLayout() {
   const router = useRouter();
+  const reduced = useReducedMotion();
+  const modal = { presentation: "modal", animation: reduced ? "none" : "slide_from_bottom" };
+  const profilePageOptions = ({ route }) => route.params?.fromProfile === "yes" ? modal : { presentation: "card" };
   const [loaded, error] = useFonts({
     SpaceBold: require("@expo-google-fonts/space-grotesk/700Bold/SpaceGrotesk_700Bold.ttf"),
     DMMedium: require("@expo-google-fonts/dm-sans/500Medium/DMSans_500Medium.ttf"),
@@ -42,18 +46,20 @@ export default function RootLayout() {
   }, [loaded, error, router]);
   if (!storage) {
     return <View style={[s.screen, s.center, s.content]}>
-      <Text style={s.heading}>App update needed</Text>
-      <Text style={s.body}>This build could not open local storage. Install the latest Blitzschlag build over this one to keep your saved events.</Text>
+      <Text style={s.heading}>Can’t open saved events</Text>
+      <Text style={s.body}>Restart Blitzschlag or check for an update. Keep the app installed to protect your saved events.</Text>
     </View>;
   }
   return <GestureHandlerRootView style={s.screen}>
     <StatusBar barStyle="light-content" />
     <ThemeProvider value={theme}>
       <QueryClientProvider client={queryClient}>
-        {(loaded || error) && <Stack screenOptions={{ headerShown: false, contentStyle: s.screen }}>
+        {(loaded || error) && <Stack screenOptions={{ headerShown: false, contentStyle: s.screen, animation: reduced ? "none" : "slide_from_right" }}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="pass" options={{ presentation: "fullScreenModal" }} />
-          <Stack.Screen name="profile" options={{ presentation: "modal" }} />
+          <Stack.Screen name="pass" options={{ ...modal, presentation: "fullScreenModal" }} />
+          <Stack.Screen name="profile" options={modal} />
+          <Stack.Screen name="auth" options={modal} />
+          <Stack.Screen name="connect" options={profilePageOptions} />
         </Stack>}
       </QueryClientProvider>
     </ThemeProvider>

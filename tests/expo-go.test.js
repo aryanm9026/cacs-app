@@ -22,13 +22,14 @@ mock.module("expo-sqlite/kv-store", {
   },
 });
 
-const { getNativeSheet, getNotifications } = await import("../src/lib/runtime.cjs");
+const { getNativeSheet, getNotifications, getGoogleSignIn } = await import("../src/lib/runtime.cjs");
 const { readFestival } = await import("../src/services/festival.js");
 const { useAppStore } = await import("../src/store/useAppStore.js");
 const { addToCalendar } = await import("../src/services/calendar.js");
 
 test("Expo Go can load the catalog and inbox without native-only dependencies", () => {
   assert.equal(getNativeSheet(), null);
+  assert.equal(getGoogleSignIn(), null);
   assert.equal(getNotifications(), null);
   assert.ok(readFestival().events.length);
   disk.set("festival.catalog", "{");
@@ -36,20 +37,19 @@ test("Expo Go can load the catalog and inbox without native-only dependencies", 
   assert.ok(JSON.parse(disk.get("festival.catalog")).schedule.length);
 });
 
-test("Expo Go restores SQLite bookmarks and removes a cleared pass", async () => {
+test("Expo Go restores SQLite bookmarks and discards a legacy demo pass", async () => {
   const state = useAppStore.getState();
   state.toggleBookmark("panache");
-  await state.previewPass();
+  disk.set("pass", JSON.stringify({ type: "demo", qr: "invalid" }));
   const reloaded = await import("../src/store/useAppStore.js?go-restart");
   const restored = reloaded.useAppStore.getState();
   assert.deepEqual(restored.bookmarkedIds, ["panache"]);
-  assert.match(restored.pass.qr, /NOT-VALID-FOR-ENTRY/);
-  restored.removeDemoPass();
+  assert.equal(restored.pass, null);
   assert.equal(disk.has("pass"), false);
 });
 
 test("Expo Go explains calendar availability without recording a false save", async () => {
   const event = { id: "future", startAt: Date.now() + 60_000, endAt: Date.now() + 120_000 };
-  await assert.rejects(addToCalendar(event), /development build/);
+  await assert.rejects(addToCalendar(event), /Install the Blitzschlag app/);
   assert.equal(disk.has("calendar"), false);
 });

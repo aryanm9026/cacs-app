@@ -42,3 +42,26 @@ export const styles = StyleSheet.create({
   numeric,
   countdown: { ...title, color: c.accentSecondary, fontSize: f.heading },
 });
+
+export const avatarStyles = StyleSheet.create({
+  image: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    marginBottom: 8,
+  },
+  placeholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    marginBottom: 8,
+    backgroundColor: "#E5E7EB", // Light gray (adjust to match your theme)
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  initials: {
+    fontSize: 24,
+    fontWeight: "600",
+    color: "#374151",
+  },
+});

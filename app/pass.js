@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import * as Brightness from "expo-brightness";
 import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,8 +29,12 @@ export default function Pass() {
     return () => { cancelled = true; ready.then(() => restore?.()).catch(() => {}); };
   }, [pass, active]);
   return <SafeAreaView style={[s.screen, s.center, s.content]}>
-    <Text style={[s.kicker, s.jade]}>Blitzschlag ’27   /   Offline pass</Text>
-    <Text style={s.heading}>{pass?.type === "demo" ? "Demo · No entry" : pass?.qr ? "Your pass" : "No pass saved"}</Text>
+    <Text style={[s.kicker, s.jade]}>Blitzschlag ’27   /   MNIT Jaipur</Text>
+    <Text style={s.heading}>{pass ? "Your pass" : "Festival passes"}</Text>
+    {!pass && <>
+      <Text style={s.body}>Visit the festival website for pass availability, prices and entry requirements.</Text>
+      <Button primary label="Festival website" onPress={() => Linking.openURL("https://blitzschlag.co.in/")} />
+    </>}
     {!!pass?.qr && <View style={v.qr}>
       <QRCode value={pass.qr} size={Math.min(width - 100, height * 0.46, 360)} quietZone={p.lg}
         backgroundColor={c.paper} color={c.bgBase} />

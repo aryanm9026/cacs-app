@@ -12,6 +12,9 @@
       "android",
       "ios"
     ],
+    "ios": {
+      "bundleIdentifier": "com.blitzschlag.mnit"
+    },
     "android": {
       "package": "com.blitzschlag.mnit",
       "versionCode": 1,
@@ -22,6 +25,10 @@
     },
     "plugins": [
       "expo-router",
+      ["react-native-nitro-google-signin", {
+        "iosUrlScheme": "com.googleusercontent.apps.122367509413-d3nbq7n3i1463d68rd148fv57rhm3qhd"
+      }],
+      ["expo-secure-store", { "faceIDPermission": false }],
       "./plugins/withWindowsCmake",
       ["expo-location", {
         "locationWhenInUsePermission": "Show your position on the MNIT campus map when you request directions.",
@@ -53,6 +60,10 @@
       "expo-font"
     ],
     "extra": {
+      "googleSignIn": {
+        "webClientId": "122367509413-e4f4rv1frm1a27ja4jtmn119bkgqt400.apps.googleusercontent.com",
+        "iosClientId": "122367509413-d3nbq7n3i1463d68rd148fv57rhm3qhd.apps.googleusercontent.com"
+      },
       "router": {
         "asyncRoutes": {
           "web": true

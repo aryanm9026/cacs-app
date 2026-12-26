@@ -53,7 +53,7 @@ async function scheduleReminder(event) {
   const notificationId = await Notifications.scheduleNotificationAsync({
     identifier: "blitz-27-" + event.id,
     content: {
-      title: event.title + " starts in 30 minutes",
+      title: event.title + (event.confirmed === false ? " · Tentative start in 30 minutes" : " starts in 30 minutes"),
       body: event.venueName + " · MNIT Jaipur",
       data: { eventId: event.id, url: "blitzschlag://events/" + event.id },
     },
@@ -73,7 +73,7 @@ async function save(event) {
     }
     const target = await writableCalendar();
     const created = await target.createEvent({
-      title: event.title + " · Blitzschlag '27",
+      title: event.title + " · Blitzschlag '27" + (event.confirmed === false ? " (tentative)" : ""),
       location: event.venueName + ", MNIT Jaipur",
       notes: "blitzschlag://events/" + event.id,
       startDate: new Date(event.startAt),

@@ -1,16 +1,18 @@
 import { useImperativeHandle, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReducedMotion } from "react-native-reanimated";
 import { getNativeSheet } from "@/lib/runtime.cjs";
 import { styles as s } from "@/theme/styles";
 import { colors, sizes, spacing } from "@/theme/tokens";
 
 function ModalSheet({ ref, children, backgroundColor, cornerRadius, detents }) {
   const [visible, setVisible] = useState(false);
+  const reduced = useReducedMotion();
   const { bottom } = useSafeAreaInsets();
   const dismiss = () => setVisible(false);
   useImperativeHandle(ref, () => ({ present: () => setVisible(true), dismiss }), []);
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={dismiss}>
+  return <Modal visible={visible} transparent animationType={reduced ? "none" : "slide"} onRequestClose={dismiss}>
     <View style={m.container}>
       <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessible={false} />
       <View style={{

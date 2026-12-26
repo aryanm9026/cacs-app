@@ -9,7 +9,7 @@ import { colors as c, radius } from "@/theme/tokens";
 import { eventLink, time } from "@/lib/ui";
 import { Chips, Empty, Pulse } from "./UI";
 
-const filters = ["Urgent", "Pro-Night", "Saved Events"];
+const filters = ["Latest", "Pro-Night", "Saved Events"];
 export const Notice = memo(function Notice({ item, close }) {
   const router = useRouter();
   const unread = useAppStore((state) => !state.readAnnouncementIds.includes(item.id));
@@ -22,7 +22,7 @@ export const Notice = memo(function Notice({ item, close }) {
   }, [item, close, router]);
   return <Pressable onPress={open} accessibilityRole="button" style={s.card}>
     <View style={s.row}>
-      {unread && <Pulse />}<Text style={[s.label, s.flex]}>{item.title}</Text><Text style={s.caption}>{time(item.publishedAt)}</Text>
+      {unread && <Pulse />}<Text style={[s.label, s.flex]}>{item.title}</Text>{item.publishedAt != null && <Text style={s.caption}>{time(item.publishedAt)}</Text>}
     </View>
     <Text style={s.caption}>{item.body}</Text>
   </Pressable>;
@@ -32,16 +32,15 @@ export function Inbox({ close }) {
   const { data } = useFestival();
   const [filter, set] = useState(filters[0]);
   const bookmarks = useAppStore((state) => state.bookmarkedIds);
-  const registered = useAppStore((state) => state.registeredIds);
   const items = useMemo(() => data.announcements.filter((a) => {
-    if (filter === "Urgent") return a.type === "urgent";
+    if (filter === "Latest") return a.type !== "saved-events" || bookmarks.includes(a.eventId);
     if (filter === "Pro-Night") return a.type === "pro-nights";
-    return bookmarks.includes(a.eventId) || registered.includes(a.eventId);
-  }), [filter, bookmarks, registered, data]);
+    return bookmarks.includes(a.eventId);
+  }), [filter, bookmarks, data]);
   return <View style={s.stack}>
     <Chips options={filters} value={filter} onChange={set} inset={false} />
     {items.map((item) => <Notice key={item.id} item={item} close={close} />)}
-    {!items.length && <Empty>No updates for your saved events.</Empty>}
+    {!items.length && <Empty>No updates here yet.</Empty>}
   </View>;
 }
 

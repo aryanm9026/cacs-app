@@ -6,10 +6,11 @@ mock.module("expo", { namedExports: { isRunningInExpoGo: () => false } });
 mock.module("react-native", {
   namedExports: { TurboModuleRegistry: { get: (key) => modules.has(key) ? {} : null } },
 });
-const { getNativeSheet, openStorage } = await import("../src/lib/runtime.cjs");
+const { getNativeSheet, getGoogleSignIn, openStorage } = await import("../src/lib/runtime.cjs");
 
 test("an old binary missing both modules can load routes without opening a different database", async () => {
   assert.equal(getNativeSheet(), null);
+  assert.equal(getGoogleSignIn(), null);
   const { storage, writeJSON } = await import("../src/lib/storage.js");
   assert.equal(storage, null);
   const { readFestival } = await import("../src/services/festival.js");
@@ -21,6 +22,10 @@ test("an old binary missing both modules can load routes without opening a diffe
 
 test("a build with Nitro but no MMKV factory can still show the update screen", (t) => {
   modules.add("NitroModules");
+  t.mock.module("react-native-nitro-modules", {
+    namedExports: { NitroModules: { hasHybridObject: () => false } },
+  });
+  assert.equal(getGoogleSignIn(), null);
   const warning = t.mock.method(console, "warn", () => {});
   t.mock.module("react-native-mmkv", {
     namedExports: { createMMKV() { throw new Error("Missing MMKVFactory"); } },

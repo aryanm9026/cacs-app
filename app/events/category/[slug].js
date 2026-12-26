@@ -33,7 +33,7 @@ export default function Category() {
         <Text style={s.display}>{category.name}</Text>
         <Button icon={grid ? List : LayoutGrid} accessibilityLabel={grid ? "List view" : "Grid view"} onPress={() => setGrid(!grid)} />
       </View>
-      <Chips inset={false} options={sorts} value={sort} onChange={setSort} />
+      <Chips inset={false} options={data.confirmed ? sorts : sorts.filter((key) => key !== "Prize Pool")} value={sort} onChange={setSort} />
     </View>
     <FlashList key={grid ? "grid" : "list"} numColumns={grid ? 2 : 1} data={items} keyExtractor={keyId}
       contentContainerStyle={{ paddingHorizontal: p.lg, paddingBottom: bottom + p.lg }} ItemSeparatorComponent={grid ? undefined : gap}

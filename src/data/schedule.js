@@ -1,8 +1,8 @@
-export const mockDates = ["2027-02-05", "2027-02-06", "2027-02-07"];
+export const festivalDates = ["2027-02-05", "2027-02-06", "2027-02-07"];
 
 /** One slot per event. Local Jaipur times become UTC milliseconds for comparisons and alarms. */
 function slot(eventId, day, venueId, start, end) {
-  const at = (time) => Date.parse(mockDates[day - 1] + "T" + time + ":00+05:30");
+  const at = (time) => Date.parse(festivalDates[day - 1] + "T" + time + ":00+05:30");
   return { id: eventId, eventId, venueId, day, startAt: at(start), endAt: at(end) };
 }
 

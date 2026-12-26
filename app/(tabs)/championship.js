@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList, useRecyclingState } from "@shopify/flash-list";
+import { useRouter } from "expo-router";
 import { Crown, Share2 } from "lucide-react-native";
 import { captureRef, releaseCapture } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
@@ -20,13 +21,13 @@ const Pedestal = memo(function Pedestal({ team }) {
   const { height, delay, color } = steps[team.rank];
   const rise = useSharedValue(0);
   useEffect(() => {
-    rise.value = focused ? withDelay(delay, withSpring(1, { damping: 15, stiffness: 130 })) : 0;
+    if (focused) rise.value = withDelay(delay, withSpring(1, { damping: 21, stiffness: 175 }));
   }, [focused, delay, rise]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - rise.value) * height }] }));
   return <Animated.View style={[b.pedestal, style]}>
     {team.rank === 1 && <Crown color={color} size={22} />}
-    <Text numberOfLines={1} adjustsFontSizeToFit style={s.label}>{team.name}</Text>
-    <Text style={[s.title, { color }]}>{team.score}</Text>
+    {team.name && <Text numberOfLines={1} adjustsFontSizeToFit style={s.label}>{team.name}</Text>}
+    {team.score != null && <Text style={[s.title, { color }]}>{team.score}</Text>}
     <View style={[b.column, { height, borderTopColor: color }, team.rank === 1 && b.gold]}>
       <LinearGradient colors={[team.rank === 1 ? c.goldWash : c.surface, c.bgBase]} style={StyleSheet.absoluteFill} />
       <Text style={[s.heading, { color }]}>#{team.rank}</Text>
@@ -61,16 +62,17 @@ const visibility = { itemVisiblePercentThreshold: 30 };
 
 function Standings({ data }) {
   const { topTen, myTeam } = data;
+  const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [podiumVisible, setPodium] = useState(true);
   const [busy, setBusy] = useState(false);
   const story = useRef(null);
   const bottom = useBottom();
   const change = useCallback(({ viewableItems }) => {
-    setVisible(viewableItems.some(({ item }) => item.id === myTeam.id));
-  }, [myTeam.id]);
+    setVisible(viewableItems.some(({ item }) => item.id === myTeam?.id));
+  }, [myTeam?.id]);
   const share = useCallback(async () => {
-    if (busy) return;
+    if (busy || !myTeam) return;
     setBusy(true);
     let uri;
     try {
@@ -83,23 +85,28 @@ function Standings({ data }) {
       if (uri) releaseCapture(uri);
       setBusy(false);
     }
-  }, [busy]);
-  const showDock = myTeam.rank > 10 || (myTeam.rank < 4 ? !podiumVisible : !visible);
+  }, [busy, myTeam]);
+  const showDock = myTeam && (myTeam.rank > 10 || (myTeam.rank < 4 ? !podiumVisible : !visible));
   return <>
     <FlashList data={topTen.slice(3)} renderItem={render} keyExtractor={keyId} ItemSeparatorComponent={gap}
-      contentContainerStyle={{ paddingHorizontal: p.lg, paddingBottom: bottom + 102 }}
+      contentContainerStyle={{ paddingHorizontal: p.lg, paddingBottom: bottom + (myTeam ? 102 : p.xl) }}
       viewabilityConfig={visibility} onViewableItemsChanged={change}
-      onScroll={myTeam.rank < 4 ? (e) => setPodium(e.nativeEvent.contentOffset.y < 270) : undefined}
+      onScroll={myTeam?.rank < 4 ? (e) => setPodium(e.nativeEvent.contentOffset.y < 270) : undefined}
       ListHeaderComponent={<View style={s.stack}>
         <View style={s.between}>
           <Text style={s.heading}>Championship</Text>
-          <Button icon={Share2} disabled={busy} accessibilityLabel="Flex your rank" onPress={share} />
+          {myTeam && <Button icon={Share2} disabled={busy} accessibilityLabel="Share your rank" onPress={share} />}
         </View>
-        <Text style={s.kicker}>Inter-college rankings   /   Preview</Text>
+        <Text style={s.kicker}>Inter-college rankings</Text>
         <View style={b.podium}>
-          {[1, 0, 2].map((i) => <Pedestal key={topTen[i].id} team={topTen[i]} />)}
+          {[1, 0, 2].map((i) => <Pedestal key={i} team={topTen[i] ?? { rank: i + 1 }} />)}
         </View>
-        <View style={s.between}><Text style={s.title}>Standings</Text><Text style={s.kicker}>Points</Text></View>
+        {!topTen.length && <View style={[s.card, s.stack]}>
+          <Text style={s.title}>The race for the trophy</Text>
+          <Text style={s.body}>College rankings will appear here after the first results are published.</Text>
+          <Button primary label="Explore events" onPress={() => router.navigate({ pathname: "/events" })} />
+        </View>}
+        {topTen.length > 3 && <View style={s.between}><Text style={s.title}>Standings</Text><Text style={s.kicker}>Points</Text></View>}
         <View />
       </View>} />
     {showDock && <View style={[b.dock, { bottom }]}>
@@ -111,7 +118,7 @@ function Standings({ data }) {
       <Text style={s.title}>{myTeam.score}</Text>
       <Button icon={Share2} accessibilityLabel="Share your rank" onPress={share} disabled={busy} compact />
     </View>}
-    <View ref={story} collapsable={false} style={b.story} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    {myTeam && <View ref={story} collapsable={false} style={b.story} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Text style={s.title}>Blitzschlag ’27</Text>
       <View style={s.center}>
         <Crown color={c.highlight} size={50} />
@@ -120,7 +127,7 @@ function Standings({ data }) {
         <Text style={s.countdown}>{myTeam.score} pts</Text>
       </View>
       <Text style={s.kicker}>MNIT Jaipur   /   Maze of Mystique</Text>
-    </View>
+    </View>}
   </>;
 }
 

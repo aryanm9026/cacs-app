@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ChevronDown } from "lucide-react-native";
-import Animated, { cancelAnimation, FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { useActive } from "@/lib/ui";
 import { styles as s } from "@/theme/styles";
 import { colors as c, spacing as p, sizes, radius as r, hairline } from "@/theme/tokens";
@@ -21,7 +21,7 @@ export const Chip = memo(function Chip({ label, value = label, onChange, active 
   const color = useAnimatedStyle(() => ({
     backgroundColor: withTiming(active ? c.accentPrimary : c.surface, { duration: 160 }),
     borderColor: withTiming(active ? c.accentPrimary : c.borderSubtle, { duration: 160 }),
-  }), [active]);
+  }));
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} hitSlop={4} onPress={press}>
     <Animated.View style={[u.chip, color]}><Text style={[s.label, !active && s.muted]}>{label}</Text></Animated.View>
   </Pressable>;
@@ -44,16 +44,20 @@ export const Section = memo(function Section({ title, action, onPress, children,
   </View>;
 });
 
+const expand = LinearTransition.duration(220).easing(Easing.out(Easing.cubic));
+const reveal = FadeIn.duration(170);
+const hide = FadeOut.duration(100);
+
 export const Accordion = memo(function Accordion({ title, children, initialOpen = false }) {
   const [open, setOpen] = useState(initialOpen);
   const toggle = useCallback(() => setOpen((v) => !v), []);
-  const arrow = useAnimatedStyle(() => ({ transform: [{ rotate: withTiming(open ? "180deg" : "0deg") }] }), [open]);
-  return <Animated.View layout={LinearTransition.duration(200)} style={s.card}>
+  const arrow = useAnimatedStyle(() => ({ transform: [{ rotate: withTiming(open ? "180deg" : "0deg", { duration: 220, easing: Easing.out(Easing.cubic) }) }] }));
+  return <Animated.View layout={expand} style={[s.card, u.accordion]}>
     <Pressable onPress={toggle} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={10} style={s.between}>
       <Text style={[s.label, s.flex]}>{title}</Text>
       <Animated.View style={arrow}><ChevronDown size={18} color={c.muted} /></Animated.View>
     </Pressable>
-    {open && <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(100)}>{children}</Animated.View>}
+    {open && <Animated.View entering={reveal} exiting={hide}>{children}</Animated.View>}
   </Animated.View>;
 });
 
@@ -73,6 +77,7 @@ export function Empty({ children }) {
 }
 
 const u = StyleSheet.create({
+  accordion: { overflow: "hidden" },
   button: { ...s.row, ...s.center, ...s.outline, minHeight: sizes.hit, minWidth: sizes.hit, paddingHorizontal: p.md, borderRadius: r.md, backgroundColor: c.surface },
   primary: { backgroundColor: c.accentPrimary },
   buttonText: { flexShrink: 1, color: c.textPrimary },

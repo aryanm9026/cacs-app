@@ -4,13 +4,13 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarCheck, CalendarPlus, Clock, MapPin, Navigation, Share2, Trophy, Users, CalendarDays } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
 import { Page } from "@/components/TopBar";
 import { NotFoundView } from "@/components/NotFound";
 import { Artwork, Bookmark } from "@/components/EventCard";
 import { TierBadge } from "@/components/TierBadge";
 import { Button, Accordion } from "@/components/UI";
-import { useAppStore } from "@/store/useAppStore";
+import { useAppStore, useIsSaved } from "@/store/useAppStore";
 import { useFestival } from "@/services/queries";
 import { remaining } from "@/services/planner";
 import { addToCalendar } from "@/services/calendar";
@@ -30,7 +30,6 @@ const Contact = memo(function Contact({ item }) {
     <View style={s.row}>
       {!!item.phone && <Button onPress={call} label="Call" />}
       {!!item.whatsapp && <Button onPress={chat} label="WhatsApp" />}
-      {!item.phone && !item.whatsapp && <Text style={s.caption}>Contact numbers have yet to be confirmed.</Text>}
     </View>
   </View>;
 });
@@ -38,26 +37,10 @@ const Contact = memo(function Contact({ item }) {
 function Actions({ item, closed }) {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
-  const registered = useAppStore((state) => state.registeredIds.includes(item.id));
+  const bookmarked = useIsSaved(item.id);
   const saved = useAppStore((state) => state.calendar[item.id]);
   const [pending, set] = useState(false);
-  const [registering, setRegistering] = useState(false);
-  const saveDemo = async () => {
-    setRegistering(true);
-    try {
-      await useAppStore.getState().registerForEvent(item.id);
-    } catch (error) {
-      Alert.alert("Could not save event", error.message);
-    } finally {
-      setRegistering(false);
-    }
-  };
-  const register = () => {
-    Alert.alert("Preview registration", "Save " + item.title + " to your schedule? This demo does not reserve a place or take payment.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Save", onPress: saveDemo },
-    ]);
-  };
+  const toggle = () => useAppStore.getState().toggleBookmark(item.id);
   const calendar = async () => {
     set(true);
     try {
@@ -76,9 +59,9 @@ function Actions({ item, closed }) {
     }
   };
   return <View style={[s.dock, s.row, { paddingBottom: bottom + p.md }]}>
-    <Button style={s.flex} compact icon={Navigation} label="Direction" onPress={() => router.push(mapLink(item.venueId, item.venueName))} />
-    <Button style={s.flex} primary label={registered ? "Demo saved" : registering ? "Saving…" : closed ? "Closed" : "Try registration"}
-      disabled={closed || registered || registering} onPress={register} />
+    <Button style={s.flex} compact icon={Navigation} label="Directions" onPress={() => router.push(mapLink(item.venueId, item.venueName))} />
+    <Button style={s.flex} primary selected={bookmarked} label={bookmarked ? "In schedule" : "Add to schedule"}
+      accessibilityLabel={bookmarked ? "Remove from My Schedule" : "Add to My Schedule"} onPress={toggle} />
     <Button style={s.flex} compact icon={saved ? CalendarCheck : CalendarPlus} label={saved ? "Saved" : "Calendar"}
       accessibilityLabel={saved ? "Saved to calendar" : "Add to Calendar"} selected={!!saved} disabled={pending || closed && !saved} onPress={calendar} />
   </View>;
@@ -86,6 +69,8 @@ function Actions({ item, closed }) {
 
 function Detail({ item }) {
   const now = useNow();
+  const reduced = useReducedMotion();
+  const contacts = item.coordinators.filter((person) => person.phone || person.whatsapp);
   const { bottom } = useSafeAreaInsets();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
@@ -97,7 +82,7 @@ function Detail({ item }) {
   return <Page scrollY={scrollY} back>
     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: bottom + sizes.dock + p.xl }}>
       <View style={d.hero}>
-        <Animated.View style={[StyleSheet.absoluteFill, art]}><Artwork item={item} /></Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, !reduced && art]}><Artwork item={item} hero /></Animated.View>
         <LinearGradient colors={[c.ink, c.transparent, c.bgBase]} locations={[0, 0.47, 1]} style={StyleSheet.absoluteFill} />
         <View style={s.between}>
           <TierBadge item={item} />
@@ -106,20 +91,20 @@ function Detail({ item }) {
         <Text style={s.display}>{item.title}</Text>
       </View>
       <View style={[s.inset, s.stack]}>
-        <Text style={[s.label, !closed && s.jade]}>{closed ? "Registration Closed" : now >= item.startAt ? "LIVE NOW" : "Starts in " + remaining(item.startAt - now)}</Text>
+        <Text style={[s.label, !closed && s.jade]}>{closed ? "Event ended" : !item.confirmed ? "Tentative schedule" : now >= item.startAt ? "LIVE NOW" : "Starts in " + remaining(item.startAt - now)}</Text>
         <View style={s.wrap}>
           <Fact icon={MapPin} text={item.venueName} />
           <Fact icon={CalendarDays} text={date(item.startAt)} />
           <Fact icon={Clock} text={time(item.startAt) + " – " + time(item.endAt)} />
           <Fact icon={Users} text={item.teamSize.max === 1 ? "Solo" : item.teamSize.min + "–" + item.teamSize.max + " people"} />
-          <Fact icon={Trophy} text={item.prizePool ? money(item.prizePool) + " in prizes" : "Non-competitive"} />
+          {item.confirmed && <Fact icon={Trophy} text={item.prizePool ? money(item.prizePool) + " in prizes" : "Non-competitive"} />}
         </View>
         <Text style={s.title}>{item.club}</Text>
         <Text style={[s.body, s.muted]}>{item.description}</Text>
-        <Text style={s.label}>{item.fee === null ? "Fest pass required" : item.fee ? "Entry fee " + money(item.fee) : "Free entry"}</Text>
+        {item.confirmed && <Text style={s.label}>{item.fee === null ? "Fest pass required" : item.fee ? "Entry fee " + money(item.fee) : "Free entry"}</Text>}
+        <Button label="Registration & entry details" onPress={() => Linking.openURL("https://blitzschlag.co.in/")} />
         <Accordion title="Rules & judging criteria"><Text style={s.body}>{item.rules}</Text></Accordion>
-        <Accordion title="Coordinators">{item.coordinators.map((person) => <Contact key={person.name} item={person} />)}</Accordion>
-        <Text style={s.caption}>Preview schedule · Dates and fees are illustrative.</Text>
+        {!!contacts.length && <Accordion title="Coordinators">{contacts.map((person) => <Contact key={person.name} item={person} />)}</Accordion>}
       </View>
     </Animated.ScrollView>
     <Actions item={item} closed={closed} />

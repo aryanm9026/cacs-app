@@ -6,10 +6,10 @@ import { styles as s } from "@/theme/styles";
 import { useFestival } from "@/services/queries";
 
 const guide = {
-  Sponsors: "The 2027 partner list has yet to be announced. Check the festival website for updates.",
-  Merch: "Merchandise and pickup details have yet to be announced.",
+  Sponsors: "Visit the festival website for partnership enquiries and sponsor information.",
+  Merch: "Check the festival website for merchandise availability and pickup details.",
   "Food stalls": "See the Food Stalls layer on the campus map for published locations.",
-  "Emergency contacts": "Festival emergency numbers have not been confirmed. For on-campus assistance, contact the nearest campus security officer or festival volunteer.",
+  "Campus assistance": "For on-campus assistance, contact the nearest campus security officer or festival volunteer.",
 };
 
 export default function Guide() {
